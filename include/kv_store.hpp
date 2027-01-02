@@ -7,6 +7,7 @@
 #include<chrono>
 #include<cstdint>
 #include<list>
+#include<mutex>
 
 class KVStore{
     
@@ -19,6 +20,8 @@ class KVStore{
     std::size_t capacity;
     std::list<std::string> lru_list; // front = most recently used, back = least recently used
     std::unordered_map<std::string, Entry>store;
+
+    mutable std::mutex mtx;
 
     public:
 

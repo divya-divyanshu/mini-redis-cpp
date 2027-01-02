@@ -5,6 +5,7 @@
 KVStore::KVStore(std::size_t capacity) : capacity(capacity){}  
 
 void KVStore::set(const std::string& key, const std::string& value, std::optional<std::int64_t>ttl_ms){
+    std::lock_guard<std::mutex> lock(mtx); // mutex
     std::optional<std::chrono::steady_clock::time_point> timee = std::nullopt;
     if(ttl_ms.has_value())
         timee = std::chrono::steady_clock::now()+std::chrono::milliseconds(*ttl_ms);
@@ -27,6 +28,8 @@ void KVStore::set(const std::string& key, const std::string& value, std::optiona
 
 std::optional<std::string> KVStore::get(const std::string& key){
 
+    std::lock_guard<std::mutex> lock(mtx);
+
     auto it = store.find(key);
     if(it == store.end()) return std::nullopt;
 
@@ -41,6 +44,9 @@ std::optional<std::string> KVStore::get(const std::string& key){
 }
 
 bool KVStore::del(const std::string& key){
+
+    std::lock_guard<std::mutex> lock(mtx);
+
     auto it = store.find(key);
 
     if(it == store.end()) return false;
@@ -54,5 +60,8 @@ bool KVStore::del(const std::string& key){
 }
 
 std::size_t KVStore::size() const{
+
+    std::lock_guard<std::mutex> lock(mtx);
+    
     return store.size();
 }

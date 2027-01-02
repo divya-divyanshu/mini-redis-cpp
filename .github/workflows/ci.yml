@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build and run tests (O2 + pthread)
+        run: |
+          g++ -std=c++17 -O2 -Wall -Wextra -pthread -Iinclude src/kv_store.cpp tests/test_kv_store.cpp -o build_tests
+          ./build_tests
+
+      - name: Build and run tests (ThreadSanitizer)
+        run: |
+          g++ -std=c++17 -O1 -g -fsanitize=thread -fno-omit-frame-pointer -Wall -Wextra -pthread -Iinclude src/kv_store.cpp tests/test_kv_store.cpp -o build_tests_tsan
+          ./build_tests_tsan

@@ -4,6 +4,9 @@
 #include<chrono>
 #include<thread>
 
+#include<vector>
+#include<random>
+
 int main(){
     KVStore kv;
 
@@ -91,7 +94,52 @@ int main(){
     assert(ttl3.get("a") == "1" && "Key has no ttl so, is not expired even after 80ms sleep");
 
     std::cout<<"All test cases of step 2 passed successfully"<<std::endl;
-    
+
+
+    // stage 3
+
+        KVStore thd(50);
+        const int numthread = 8;
+        const int ops = 10000;
+        std::vector<std::thread> threads;
+
+        for(int i = 0; i < numthread; i++){
+            threads.emplace_back([&thd, i, ops](){
+                std::mt19937 rng(i + 1);
+                for(int j = 0; j < ops; j++){
+                    std::string key = "k" + std::to_string(rng() % 100);
+                    int op = rng() % 10;
+
+                    if(op < 2){
+                        std::int64_t ttl_ms = 1 + static_cast<std::int64_t>(rng() % 5);
+                        thd.set(key, "v" + std::to_string(j), ttl_ms);
+                    }
+                    else if(op < 4){
+                        thd.set(key, "v" + std::to_string(j));
+                    }
+                    else if(op < 8){
+                        thd.get(key);
+                    }
+                    else if(op == 8){
+                        thd.del(key);
+                    }
+                    else{
+                        assert(thd.size() <= 50u && "Store size should not exceed capacity");
+                    }
+                }
+            });
+        }
+
+        for(auto& t : threads){
+            t.join();
+        }
+
+        assert(thd.size() <= 50u && "Final store size should not exceed capacity");
+        thd.set("final_key", "ok");
+        assert(thd.get("final_key") == "ok" && "Store should work cleanly after stress test");
+        assert(thd.del("final_key") == true && "Key should be deleted after stress test");
+
+        std::cout << "All test cases of step 3 passed successfully" << std::endl;
     
     return 0;
 
